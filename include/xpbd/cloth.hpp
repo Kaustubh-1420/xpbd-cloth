@@ -1,6 +1,10 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <map>
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "xpbd/solver.hpp"
@@ -12,6 +16,7 @@ using Triangle = std::array<std::size_t, 3>;
 struct Cloth {
     Particles particles;
     std::vector<DistanceConstraint> stretch;
+    std::vector<BendingConstraint> bending;  // empty until build_hinges is called
     std::vector<Triangle> triangles;
     std::size_t nx = 0;  // vertices along x
     std::size_t nz = 0;  // vertices along z
@@ -79,5 +84,59 @@ inline Cloth make_grid(const GridSpec& g) {
 
 // A pin is infinite mass: zero inverse mass, so neither gravity nor constraints move it.
 inline void pin(Particles& p, std::size_t v) { p.w[v] = 0.0; }
+
+inline double triangle_area(const Particles& p, const Triangle& t) {
+    return 0.5 * length(cross(p.x[t[1]] - p.x[t[0]], p.x[t[2]] - p.x[t[0]]));
+}
+
+// One bending constraint per interior edge (an edge shared by two triangles). Records the
+// rest angle and the discrete-shells hinge weight 3|e|^2 / (A_A + A_B). Compliance is set
+// separately by set_bending_naive or set_bending_normalised.
+inline void build_hinges(Cloth& c) {
+    struct HalfEdge {
+        std::size_t from, to, opposite;
+        double area;
+    };
+    // Key: the edge's two vertices, smaller index first, so (a, b) and (b, a) match.
+    std::map<std::pair<std::size_t, std::size_t>, HalfEdge> seen;
+    c.bending.clear();
+
+    for (const Triangle& t : c.triangles) {
+        const double area = triangle_area(c.particles, t);
+        for (std::size_t k = 0; k < 3; ++k) {
+            const std::size_t a = t[k], b = t[(k + 1) % 3], o = t[(k + 2) % 3];
+            const std::pair<std::size_t, std::size_t> key{std::min(a, b), std::max(a, b)};
+            const auto it = seen.find(key);
+            if (it == seen.end()) {
+                seen.emplace(key, HalfEdge{a, b, o, area});
+                continue;
+            }
+            const HalfEdge& h = it->second;
+            if (h.from != b || h.to != a)
+                throw std::runtime_error("build_hinges: triangles are not consistently oriented");
+
+            const Particles& p = c.particles;
+            const double e = length(p.x[h.to] - p.x[h.from]);
+            c.bending.push_back({
+                .x0 = h.from, .x1 = h.to, .xa = h.opposite, .xb = o,
+                .rest_angle = dihedral(p.x[h.from], p.x[h.to], p.x[h.opposite], p.x[o]).theta,
+                .hinge_weight = 3.0 * e * e / (h.area + area),
+            });
+        }
+    }
+}
+
+// Naive: the same compliance on every hinge, whatever its size or shape.
+inline void set_bending_naive(Cloth& c, double compliance) {
+    for (auto& b : c.bending) b.compliance = compliance;
+}
+
+// Normalised (discrete shells, Grinspun et al. 2003): hinge energy
+//     E = (D / 2) * hinge_weight * (theta - rest)^2,   hinge_weight = 3|e|^2 / (A_A + A_B)
+// with D the plate bending stiffness [N m] (D = E h^3 / 12(1 - nu^2) for a plate).
+// XPBD energy is (1 / 2 alpha) C^2, so alpha = 1 / (D * hinge_weight).
+inline void set_bending_normalised(Cloth& c, double D) {
+    for (auto& b : c.bending) b.compliance = 1.0 / (D * b.hinge_weight);
+}
 
 }  // namespace xpbd

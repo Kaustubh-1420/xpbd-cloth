@@ -14,6 +14,15 @@ TEST_CASE("grid: vertex, triangle and edge counts") {
     CHECK(c.stretch.size() == 4 * 4 + 5 * 3 + 4 * 3);
 }
 
+TEST_CASE("hinges: one per interior edge, all flat at rest") {
+    Cloth c = make_grid({.quads_x = 4, .quads_z = 3});
+    build_hinges(c);
+    const std::size_t edges = c.stretch.size();
+    const std::size_t boundary = 2 * 4 + 2 * 3;
+    CHECK(c.bending.size() == edges - boundary);
+    for (const auto& b : c.bending) CHECK(b.rest_angle == doctest::Approx(0.0));
+}
+
 TEST_CASE("grid: total mass = areal density x area, at any resolution") {
     for (int q : {1, 4, 16, 64}) {
         CAPTURE(q);
