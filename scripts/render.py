@@ -1,0 +1,91 @@
+"""Render a folder of OBJ frames (from the C++ demos) to a GIF and a still contact sheet.
+
+Usage: .venv/bin/python scripts/render.py out/hang --gif out/hang.gif --sheet out/hang.png
+"""
+
+import argparse
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")  # render to files, no window
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.animation import FuncAnimation, PillowWriter
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+
+def read_obj(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    verts, faces = [], []
+    for line in path.read_text().splitlines():
+        if line.startswith("v "):
+            verts.append([float(t) for t in line.split()[1:4]])
+        elif line.startswith("f "):
+            faces.append([int(t) - 1 for t in line.split()[1:4]])
+    return np.asarray(verts), np.asarray(faces)
+
+
+def setup_axes(ax, all_verts: np.ndarray) -> None:
+    lo, hi = all_verts.min(axis=(0, 1)), all_verts.max(axis=(0, 1))
+    centre, half = (lo + hi) / 2, (hi - lo).max() / 2 + 0.05
+    # Our y is up; matplotlib's z is up. Plot (x, z, y).
+    ax.set_xlim(centre[0] - half, centre[0] + half)
+    ax.set_ylim(centre[2] - half, centre[2] + half)
+    ax.set_zlim(centre[1] - half, centre[1] + half)
+    ax.set_box_aspect((1, 1, 1))
+    ax.view_init(elev=20, azim=-60)
+    ax.set_axis_off()
+
+
+def draw(ax, verts: np.ndarray, faces: np.ndarray) -> None:
+    tris = verts[faces][:, :, [0, 2, 1]]
+    ax.add_collection3d(
+        Poly3DCollection(tris, facecolor="#7fa7d9", edgecolor="#2c4a73", linewidth=0.2)
+    )
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("frames", type=Path)
+    ap.add_argument("--gif", type=Path)
+    ap.add_argument("--sheet", type=Path)
+    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--every", type=int, default=2, help="use every Nth frame in the GIF")
+    args = ap.parse_args()
+
+    files = sorted(args.frames.glob("frame_*.obj"))
+    data = [read_obj(f) for f in files]
+    faces = data[0][1]
+    all_verts = np.stack([v for v, _ in data])
+
+    if args.sheet:
+        picks = np.linspace(0, len(data) - 1, 4).astype(int)
+        fig = plt.figure(figsize=(12, 3.4))
+        for n, k in enumerate(picks):
+            ax = fig.add_subplot(1, 4, n + 1, projection="3d")
+            setup_axes(ax, all_verts)
+            draw(ax, all_verts[k], faces)
+            ax.set_title(f"frame {k}")
+        fig.tight_layout()
+        fig.savefig(args.sheet, dpi=110)
+        plt.close(fig)
+        print(f"wrote {args.sheet}")
+
+    if args.gif:
+        fig = plt.figure(figsize=(5, 5))
+        ax = fig.add_subplot(projection="3d")
+        indices = range(0, len(data), args.every)
+
+        def update(k):
+            ax.clear()
+            setup_axes(ax, all_verts)
+            draw(ax, all_verts[k], faces)
+
+        anim = FuncAnimation(fig, update, frames=indices)
+        anim.save(args.gif, writer=PillowWriter(fps=args.fps))
+        plt.close(fig)
+        print(f"wrote {args.gif}")
+
+
+if __name__ == "__main__":
+    main()

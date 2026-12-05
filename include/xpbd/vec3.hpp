@@ -28,6 +28,10 @@ constexpr Vec3 operator/(Vec3 a, double s) { a *= 1.0 / s; return a; }
 
 constexpr double dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
+constexpr Vec3 cross(const Vec3& a, const Vec3& b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
 // Not constexpr: std::sqrt is only constexpr from C++26.
 inline double length(const Vec3& a) { return std::sqrt(dot(a, a)); }
 
