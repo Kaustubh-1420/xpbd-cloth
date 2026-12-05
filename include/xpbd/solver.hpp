@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -37,12 +38,29 @@ struct DistanceConstraint {
 
 enum class Method { PBD, XPBD };
 
+// A horizontal floor. Particles are kept at y >= height + offset; the offset acts as the
+// cloth's contact thickness. Frictionless for now (friction is Stage 1.1).
+struct Ground {
+    double height = 0.0;  // m
+    double offset = 0.0;  // m
+};
+
 struct StepParams {
     double dt = 1.0 / 60.0;
     int iterations = 1;
     Vec3 gravity{0.0, -9.81, 0.0};
     Method method = Method::XPBD;
+    std::optional<Ground> ground;  // empty = no floor
 };
+
+// Ground contact as an inequality constraint C = y - floor >= 0, with zero compliance.
+// Only violated constraints are corrected; the correction is straight up, along the
+// constraint gradient (0, 1, 0). For a single particle the solve is just a clamp.
+inline void project_ground(Particles& p, const Ground& g) {
+    const double floor = g.height + g.offset;
+    for (std::size_t k = 0; k < p.size(); ++k)
+        if (p.w[k] != 0.0 && p.x[k].y < floor) p.x[k].y = floor;
+}
 
 // One constraint projection. Gradient of C: +n for particle i, -n for particle j.
 inline void project_distance(Particles& p, DistanceConstraint& c, const StepParams& s) {
@@ -83,8 +101,10 @@ inline void step(Particles& p, std::span<DistanceConstraint> constraints, const 
 
     // 2. Project constraints, Gauss-Seidel style (each sees the previous one's result).
     for (auto& c : constraints) c.lambda = 0.0;
-    for (int it = 0; it < s.iterations; ++it)
+    for (int it = 0; it < s.iterations; ++it) {
         for (auto& c : constraints) project_distance(p, c, s);
+        if (s.ground) project_ground(p, *s.ground);  // last, so a step never ends inside it
+    }
 
     // 3. Velocities from the position change.
     for (std::size_t k = 0; k < p.size(); ++k) p.v[k] = (p.x[k] - p.x_prev[k]) / s.dt;
