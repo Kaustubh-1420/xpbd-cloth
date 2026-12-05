@@ -25,7 +25,7 @@ if(PROJECT_IS_TOP_LEVEL)
   target_include_directories(doctest SYSTEM INTERFACE third_party/doctest)
 
   add_executable(xpbd_tests tests/main.cpp tests/test_smoke.cpp tests/test_hooke.cpp
-                            tests/test_cloth.cpp tests/test_ground.cpp)
+                            tests/test_cloth.cpp tests/test_ground.cpp tests/test_energy.cpp)
   target_link_libraries(xpbd_tests PRIVATE xpbd::xpbd doctest xpbd_warnings)
   add_test(NAME xpbd_tests COMMAND xpbd_tests)
 
@@ -34,4 +34,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   add_executable(xpbd_drop apps/drop.cpp)
   target_link_libraries(xpbd_drop PRIVATE xpbd::xpbd xpbd_warnings)
+
+  add_executable(xpbd_energy apps/energy.cpp)
+  target_link_libraries(xpbd_energy PRIVATE xpbd::xpbd xpbd_warnings)
 endif()
