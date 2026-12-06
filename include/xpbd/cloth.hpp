@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <map>
 #include <stdexcept>
@@ -18,10 +19,12 @@ struct Cloth {
     std::vector<DistanceConstraint> stretch;
     std::vector<BendingConstraint> bending;  // empty until build_hinges is called
     std::vector<Triangle> triangles;
-    std::size_t nx = 0;  // vertices along x
-    std::size_t nz = 0;  // vertices along z
+    std::size_t nx = 0;  // vertices along x (in row 0, for staggered meshes)
+    std::size_t nz = 0;  // vertex rows along z
+    std::vector<std::size_t> row_offset;  // first vertex of each row, plus one past the end
 
-    std::size_t vertex(std::size_t i, std::size_t k) const { return k * nx + i; }
+    std::size_t vertex(std::size_t i, std::size_t k) const { return row_offset[k] + i; }
+    std::size_t row_size(std::size_t k) const { return row_offset[k + 1] - row_offset[k]; }
 };
 
 struct GridSpec {
@@ -35,6 +38,19 @@ struct GridSpec {
                                        // for graded meshes; overrides `depth` when set
 };
 
+// Lumped mass: each triangle gives a third of its mass to each of its vertices. Mass then
+// comes from density x area, so total mass doesn't change with resolution.
+inline void lump_mass(Cloth& c, double areal_density) {
+    std::vector<double> mass(c.particles.size(), 0.0);
+    for (const Triangle& t : c.triangles) {
+        const Vec3& x0 = c.particles.x[t[0]];
+        const double area =
+            0.5 * length(cross(c.particles.x[t[1]] - x0, c.particles.x[t[2]] - x0));
+        for (std::size_t v : t) mass[v] += areal_density * area / 3.0;
+    }
+    for (std::size_t v = 0; v < mass.size(); ++v) c.particles.w[v] = 1.0 / mass[v];
+}
+
 // A flat rectangular grid in the y = 0 plane. Each quad is split into two triangles
 // along the same diagonal. Every triangle edge becomes one stretch constraint.
 inline Cloth make_grid(const GridSpec& g) {
@@ -47,6 +63,7 @@ inline Cloth make_grid(const GridSpec& g) {
     if (!g.z_rows.empty() && g.z_rows.size() != c.nz)
         throw std::invalid_argument("make_grid: z_rows needs quads_z + 1 values");
 
+    for (std::size_t k = 0; k <= c.nz; ++k) c.row_offset.push_back(k * c.nx);
     for (std::size_t k = 0; k < c.nz; ++k) {
         const double z = g.z_rows.empty() ? hz * static_cast<double>(k) : g.z_rows[k];
         for (std::size_t i = 0; i < c.nx; ++i)
@@ -62,16 +79,7 @@ inline Cloth make_grid(const GridSpec& g) {
         }
     }
 
-    // Lumped mass: each triangle gives a third of its mass to each of its vertices.
-    // Mass then comes from density x area, so total mass doesn't change with resolution.
-    std::vector<double> mass(c.particles.size(), 0.0);
-    for (const Triangle& t : c.triangles) {
-        const Vec3& x0 = c.particles.x[t[0]];
-        const double area =
-            0.5 * length(cross(c.particles.x[t[1]] - x0, c.particles.x[t[2]] - x0));
-        for (std::size_t v : t) mass[v] += g.areal_density * area / 3.0;
-    }
-    for (std::size_t v = 0; v < mass.size(); ++v) c.particles.w[v] = 1.0 / mass[v];
+    lump_mass(c, g.areal_density);
 
     auto add_edge = [&](std::size_t a, std::size_t b) {
         c.stretch.push_back({.i = a, .j = b,
@@ -86,6 +94,82 @@ inline Cloth make_grid(const GridSpec& g) {
         for (std::size_t i = 0; i + 1 < c.nx; ++i)
             add_edge(c.vertex(i, k), c.vertex(i + 1, k + 1));
 
+    return c;
+}
+
+struct StaggeredSpec {
+    int triangles_x = 20;              // edges along x in the even rows
+    double width = 1.0;                // m, along x
+    double depth = 1.0;                // m, along z
+    double areal_density = 0.2;        // kg/m^2
+    double stretch_compliance = 0.0;   // m/N per edge
+    std::vector<double> z_rows;        // optional: z of each row, overrides the row count
+};
+
+// A near-equilateral triangle mesh: rows of vertices along x, every other row shifted by
+// half an edge, row spacing about (sqrt 3 / 2) x edge. The shifted rows carry an extra
+// vertex at each side, so the sides stay straight (half-sized triangles there).
+// Bending on this mesh is close to direction-independent, unlike a square grid.
+inline Cloth make_staggered_grid(const StaggeredSpec& g) {
+    Cloth c;
+    const double h = g.width / static_cast<double>(g.triangles_x);
+    std::vector<double> rows = g.z_rows;
+    if (rows.empty()) {
+        const auto n = std::max<long>(1, std::lround(g.depth / (h * std::sqrt(3.0) / 2.0)));
+        for (long k = 0; k <= n; ++k)
+            rows.push_back(g.depth * static_cast<double>(k) / static_cast<double>(n));
+    }
+    c.nz = rows.size();
+
+    std::vector<std::vector<double>> xs(c.nz);  // x of each vertex, per row
+    for (std::size_t k = 0; k < c.nz; ++k) {
+        c.row_offset.push_back(c.particles.size());
+        if (k % 2 == 0) {
+            for (int i = 0; i <= g.triangles_x; ++i) xs[k].push_back(h * i);
+        } else {
+            xs[k].push_back(0.0);
+            for (int i = 0; i < g.triangles_x; ++i) xs[k].push_back(h * (i + 0.5));
+            xs[k].push_back(g.width);
+        }
+        for (double x : xs[k]) c.particles.add({x, 0.0, rows[k]}, 0.0);
+    }
+    c.row_offset.push_back(c.particles.size());
+    c.nx = c.row_size(0);
+
+    // Zip each pair of rows together, left to right. At each step, add the triangle whose
+    // new cross edge is shorter (for evenly spaced rows that is the more equilateral one).
+    // Orientation matches make_grid.
+    for (std::size_t k = 0; k + 1 < c.nz; ++k) {
+        const auto& lo = xs[k];
+        const auto& hi = xs[k + 1];
+        std::size_t i = 0, j = 0;
+        while (i + 1 < lo.size() || j + 1 < hi.size()) {
+            const bool advance_lo =
+                j + 1 == hi.size() ||
+                (i + 1 < lo.size() && std::abs(lo[i + 1] - hi[j]) <= std::abs(hi[j + 1] - lo[i]));
+            if (advance_lo) {
+                c.triangles.push_back({c.vertex(i, k), c.vertex(i + 1, k), c.vertex(j, k + 1)});
+                ++i;
+            } else {
+                c.triangles.push_back({c.vertex(i, k), c.vertex(j + 1, k + 1), c.vertex(j, k + 1)});
+                ++j;
+            }
+        }
+    }
+
+    lump_mass(c, g.areal_density);
+
+    // One stretch constraint per unique triangle edge.
+    std::map<std::pair<std::size_t, std::size_t>, bool> seen;
+    for (const Triangle& t : c.triangles) {
+        for (std::size_t e = 0; e < 3; ++e) {
+            const std::size_t a = t[e], b = t[(e + 1) % 3];
+            if (!seen.emplace(std::pair{std::min(a, b), std::max(a, b)}, true).second) continue;
+            c.stretch.push_back({.i = a, .j = b,
+                                 .rest_length = length(c.particles.x[a] - c.particles.x[b]),
+                                 .compliance = g.stretch_compliance});
+        }
+    }
     return c;
 }
 

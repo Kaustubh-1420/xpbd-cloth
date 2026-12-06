@@ -80,3 +80,53 @@ TEST_CASE("calibration: naive bending (known-bad) is wrong on a graded mesh") {
         CHECK(energy_ratio(graded) > 1.15);  // more than 15% too stiff
     }
 }
+
+namespace {
+
+// Roll a flat square onto a cylinder whose bending direction makes angle `deg` with the
+// mesh's z axis (an isometry), and return bending energy / plate energy.
+double direction_ratio(Cloth c, double deg) {
+    build_hinges(c);
+    set_bending_normalised(c, kD);
+    const double phi = deg * std::acos(-1.0) / 180.0;
+    const double cx = std::sin(phi), cz = std::cos(phi);
+    for (Vec3& x : c.particles.x) {
+        const double s = (x.x - kSize / 2) * cx + (x.z - kSize / 2) * cz;  // along the bend
+        const double t = -(x.x - kSize / 2) * cz + (x.z - kSize / 2) * cx;  // along the axis
+        const double a = std::sin(kK * s) / kK, y = (1.0 - std::cos(kK * s)) / kK;
+        x = {a * cx - t * cz + kSize / 2, y, a * cz + t * cx + kSize / 2};
+    }
+    return energy_ratio(c);
+}
+
+}  // namespace
+
+TEST_CASE("staggered mesh: rows have straight sides, mass = density x area, hinges build") {
+    const Cloth c = make_staggered_grid({.triangles_x = 10, .width = 0.5, .depth = 0.3,
+                                         .areal_density = 0.2});
+    double total = 0.0;
+    for (double w : c.particles.w) total += 1.0 / w;
+    CHECK(total == doctest::Approx(0.2 * 0.5 * 0.3).epsilon(1e-12));
+    for (std::size_t k = 0; k < c.nz; ++k) {
+        CHECK(c.particles.x[c.vertex(0, k)].x == 0.0);
+        CHECK(c.particles.x[c.vertex(c.row_size(k) - 1, k)].x == doctest::Approx(0.5));
+    }
+    Cloth copy = c;
+    CHECK_NOTHROW(build_hinges(copy));  // throws if triangles are inconsistently oriented
+}
+
+TEST_CASE("direction: on a staggered (near-equilateral) mesh, bending is the same in every direction") {
+    for (double deg : {0.0, 22.5, 45.0, 67.5, 90.0, 135.0}) {
+        CAPTURE(deg);
+        const double r = direction_ratio(make_staggered_grid({.triangles_x = 128, .width = kSize,
+                                                              .depth = kSize}), deg);
+        CHECK(r == doctest::Approx(1.0).epsilon(0.01));
+    }
+}
+
+TEST_CASE("direction: a square grid (known-bad) is up to 3x stiffer bent across its diagonals") {
+    const auto square = [] { return make_grid({.quads_x = 128, .quads_z = 128, .width = kSize,
+                                               .depth = kSize}); };
+    CHECK(direction_ratio(square(), 0.0) == doctest::Approx(1.0).epsilon(0.015));
+    CHECK(direction_ratio(square(), 45.0) > 2.5);
+}
