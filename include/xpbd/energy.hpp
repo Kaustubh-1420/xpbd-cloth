@@ -41,7 +41,7 @@ inline double bending_energy(const Particles& p, std::span<const BendingConstrai
         if (b.compliance <= 0.0) continue;
         const Dihedral d = dihedral(p.x[b.x0], p.x[b.x1], p.x[b.xa], p.x[b.xb]);
         if (!d.ok) continue;
-        const double C = d.theta - b.rest_angle;
+        const double C = continuous_angle(d.theta, b.angle) - b.rest_angle;
         E += C * C / (2.0 * b.compliance);
     }
     return E;

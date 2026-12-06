@@ -29,7 +29,7 @@ int main() {
     constexpr int substeps = 80;
     // Light velocity damping (air-like, 1/s) so the cloth settles instead of swinging over the
     // pins; there is no self-collision in this solver, so a wild swing would pass through itself.
-    const StepParams s{.dt = 1.0 / fps / substeps, .iterations = 1, .damping = 1.5};
+    const StepParams s{.dt = 1.0 / fps / substeps, .iterations = 5, .damping = 1.5};
 
     const std::filesystem::path dir = "out/hang";
     std::filesystem::remove_all(dir);

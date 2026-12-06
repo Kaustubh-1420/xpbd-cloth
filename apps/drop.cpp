@@ -23,7 +23,9 @@ int main() {
     constexpr double fps = 60.0;
     constexpr double duration = 3.0;
     constexpr int substeps = 80;
-    const StepParams s{.dt = 1.0 / fps / substeps, .iterations = 1,
+    // 5 iterations: at 1, stiff bending goes unstable after landing (hinges wind past a
+    // full turn); at 5 the cloth lands and lies flat.
+    const StepParams s{.dt = 1.0 / fps / substeps, .iterations = 5,
                        .ground = Ground{.height = 0.0, .offset = 0.005}};
 
     const std::filesystem::path dir = "out/drop";

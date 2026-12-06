@@ -63,3 +63,21 @@ TEST_CASE("bending: angle is unchanged by rigid motion") {
     for (Vec3& p : moved) p = Vec3{c * p.x - s * p.y, s * p.x + c * p.y, p.z} + Vec3{1, 2, 3};
     CHECK(dihedral(moved[0], moved[1], moved[2], moved[3]).theta == doctest::Approx(t0));
 }
+
+TEST_CASE("bending: the tracked angle stays continuous when a fold passes 180 degrees") {
+    // Fold a hinge from flat to 1.25 pi in small steps, as a simulation would.
+    double tracked = 0.0;
+    bool raw_jumped = false;
+    double previous_raw = 0.0;
+    for (int k = 0; k <= 250; ++k) {
+        const double fold = 1.25 * kPi * k / 250.0;
+        const auto x = folded_hinge(fold);
+        const double raw = dihedral(x[0], x[1], x[2], x[3]).theta;
+        if (std::abs(raw - previous_raw) > kPi) raw_jumped = true;  // known-bad: atan2 wraps
+        previous_raw = raw;
+        tracked = continuous_angle(raw, tracked);
+        CAPTURE(fold);
+        CHECK(std::abs(tracked) == doctest::Approx(fold).epsilon(1e-9).scale(1.0));
+    }
+    CHECK(raw_jumped);  // the raw reading does jump past pi; the tracked one does not
+}

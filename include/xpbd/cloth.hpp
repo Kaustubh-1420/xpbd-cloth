@@ -208,10 +208,12 @@ inline void build_hinges(Cloth& c) {
 
             const Particles& p = c.particles;
             const double e = length(p.x[h.to] - p.x[h.from]);
+            const double rest = dihedral(p.x[h.from], p.x[h.to], p.x[h.opposite], p.x[o]).theta;
             c.bending.push_back({
                 .x0 = h.from, .x1 = h.to, .xa = h.opposite, .xb = o,
-                .rest_angle = dihedral(p.x[h.from], p.x[h.to], p.x[h.opposite], p.x[o]).theta,
+                .rest_angle = rest,
                 .hinge_weight = e * e / (h.area + area),
+                .angle = rest,
             });
         }
     }
