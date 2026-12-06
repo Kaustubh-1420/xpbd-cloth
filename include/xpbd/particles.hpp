@@ -6,8 +6,7 @@
 
 namespace xpbd {
 
-// Particle state as "structure of arrays": one array per field rather than one array of
-// particle structs. Loops that touch only positions then read only positions.
+// Particle state, one array per field.
 struct Particles {
     std::vector<Vec3> x;       // positions [m]
     std::vector<Vec3> v;       // velocities [m/s]

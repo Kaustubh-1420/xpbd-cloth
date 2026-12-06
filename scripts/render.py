@@ -27,7 +27,7 @@ def read_obj(path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 def setup_axes(ax, all_verts: np.ndarray) -> None:
     lo, hi = all_verts.min(axis=(0, 1)), all_verts.max(axis=(0, 1))
-    centre, half = (lo + hi) / 2, (hi - lo).max() / 2 + 0.05
+    centre, half = (lo + hi) / 2, (hi - lo).max() / 2 * 0.8
     # Our y is up; matplotlib's z is up. Plot (x, z, y).
     ax.set_xlim(centre[0] - half, centre[0] + half)
     ax.set_ylim(centre[2] - half, centre[2] + half)
@@ -37,11 +37,17 @@ def setup_axes(ax, all_verts: np.ndarray) -> None:
     ax.set_axis_off()
 
 
+BASE = np.array([0x25, 0x7D, 0xE0]) / 255  # cloth colour
+LIGHT = np.array([0.4, 0.5, 0.75]) / np.linalg.norm([0.4, 0.5, 0.75])  # in plot coordinates
+
+
 def draw(ax, verts: np.ndarray, faces: np.ndarray) -> None:
-    tris = verts[faces][:, :, [0, 2, 1]]
-    ax.add_collection3d(
-        Poly3DCollection(tris, facecolor="#7fa7d9", edgecolor="#2c4a73", linewidth=0.2)
-    )
+    tris = verts[faces][:, :, [0, 2, 1]]  # our y is up; matplotlib's z is up
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    shade = 0.35 + 0.65 * np.abs(n @ LIGHT)  # two-sided: cloth has no inside
+    colors = np.clip(BASE[None, :] * shade[:, None] * 1.25, 0, 1)
+    ax.add_collection3d(Poly3DCollection(tris, facecolors=colors, edgecolor="none"))
 
 
 def main() -> None:
@@ -72,7 +78,7 @@ def main() -> None:
         print(f"wrote {args.sheet}")
 
     if args.gif:
-        fig = plt.figure(figsize=(5, 5))
+        fig = plt.figure(figsize=(5.5, 5.5))
         ax = fig.add_subplot(projection="3d")
         indices = range(0, len(data), args.every)
 
