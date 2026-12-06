@@ -38,4 +38,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   add_executable(xpbd_energy apps/energy.cpp)
   target_link_libraries(xpbd_energy PRIVATE xpbd::xpbd xpbd_warnings)
+
+  add_executable(xpbd_cantilever apps/cantilever.cpp)
+  target_link_libraries(xpbd_cantilever PRIVATE xpbd::xpbd xpbd_warnings)
 endif()

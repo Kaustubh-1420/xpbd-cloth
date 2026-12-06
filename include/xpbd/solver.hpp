@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -34,6 +35,9 @@ struct StepParams {
     Vec3 gravity{0.0, -9.81, 0.0};
     Method method = Method::XPBD;
     std::optional<Ground> ground;  // empty = no floor
+    double damping = 0.0;          // 1/s; velocity decays by (1 - damping * dt) per step.
+                                   // At rest v = 0, so it can't move where things settle,
+                                   // only how fast. Used for static experiments.
 };
 
 // Ground contact as an inequality constraint C = y - floor >= 0, with zero compliance.
@@ -93,7 +97,8 @@ inline void step(Particles& p, std::span<DistanceConstraint> constraints,
     }
 
     // 3. Velocities from the position change.
-    for (std::size_t k = 0; k < p.size(); ++k) p.v[k] = (p.x[k] - p.x_prev[k]) / s.dt;
+    const double keep = s.damping > 0.0 ? std::max(0.0, 1.0 - s.damping * s.dt) : 1.0;
+    for (std::size_t k = 0; k < p.size(); ++k) p.v[k] = keep * (p.x[k] - p.x_prev[k]) / s.dt;
 }
 
 // Overload for scenes without bending.

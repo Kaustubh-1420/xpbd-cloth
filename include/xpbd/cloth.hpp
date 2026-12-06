@@ -31,6 +31,8 @@ struct GridSpec {
     double depth = 1.0;                // m, along z
     double areal_density = 0.2;        // kg/m^2 (light cotton is roughly 0.1-0.3)
     double stretch_compliance = 0.0;   // m/N per edge; 0 = inextensible limit
+    std::vector<double> z_rows;        // optional: z of each vertex row (quads_z + 1 values),
+                                       // for graded meshes; overrides `depth` when set
 };
 
 // A flat rectangular grid in the y = 0 plane. Each quad is split into two triangles
@@ -42,9 +44,14 @@ inline Cloth make_grid(const GridSpec& g) {
     const double hx = g.width / static_cast<double>(g.quads_x);
     const double hz = g.depth / static_cast<double>(g.quads_z);
 
-    for (std::size_t k = 0; k < c.nz; ++k)
+    if (!g.z_rows.empty() && g.z_rows.size() != c.nz)
+        throw std::invalid_argument("make_grid: z_rows needs quads_z + 1 values");
+
+    for (std::size_t k = 0; k < c.nz; ++k) {
+        const double z = g.z_rows.empty() ? hz * static_cast<double>(k) : g.z_rows[k];
         for (std::size_t i = 0; i < c.nx; ++i)
-            c.particles.add({hx * static_cast<double>(i), 0.0, hz * static_cast<double>(k)}, 0.0);
+            c.particles.add({hx * static_cast<double>(i), 0.0, z}, 0.0);
+    }
 
     for (std::size_t k = 0; k + 1 < c.nz; ++k) {
         for (std::size_t i = 0; i + 1 < c.nx; ++i) {
