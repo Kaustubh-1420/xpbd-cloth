@@ -1,11 +1,87 @@
 # xpbd-cloth
 
-A small C++ cloth solver using XPBD (Macklin, Müller & Chentanez, 2016), written
-from public papers, with measurement built in.
+A small C++20 cloth solver using XPBD (Macklin, Müller & Chentanez 2016), written from
+public papers, and checked against closed-form answers rather than by eye. You give it
+physical parameters (stiffness in N·m, compliance in m/N, density in kg/m²) and it gives
+the same answer whatever the time step, iteration count or mesh, within stated limits.
 
-Work in progress.
+![A cloth pinned at two corners falls; one pin slides in and the cloth gathers into folds](docs/hang.gif)
 
-## Build and test
+*1 m × 1 m cloth, near-equilateral mesh, stretch + bending, one pin sliding in. Light
+velocity damping (1.5/s) so it settles. There is no self-collision, so folds can pass
+through each other.*
+
+## What it shows
+
+### 1. Stiffness that means what it says (stretch)
+
+A mass hanging from one compliant constraint should stretch by exactly *m g α*, at any
+time step and any iteration count. XPBD does, to 10⁻¹¹. Plain PBD, even when tuned to be
+exact at one setting, is wrong at the other eight: more iterations or a smaller time step
+make the same "spring" stiffer until it's rigid. The PBD case is kept in the suite as a
+test that must fail (`tests/test_hooke.cpp`).
+
+### 2. Bending calibrated against plate theory
+
+![Bending figure: energy vs plate theory, cantilever sag vs grading, energy vs bend direction](docs/bending.png)
+
+- **A.** Roll the cloth onto a perfect cylinder, with no solver involved, and compare the
+  stored bending energy with a plate of stiffness *D*. Normalised bending matches, on
+  uniform and graded meshes alike. Naive bending (one stiffness per hinge) is right on a
+  uniform mesh and up to 32% too stiff once the rows are graded.
+- **B.** A cantilevered strip under its own weight. Normalised bending sags 8–16% more
+  than Euler–Bernoulli at every grading, and the gap shrinks as the mesh is refined.
+  Naive drifts to 2×. One XPBD run to rest
+  sits on the curve (0.1% off).
+- **C.** The same bend in different directions. On a square grid (one diagonal per quad)
+  the stiffness ranges from 0.75× to 3× depending on direction. On the near-equilateral
+  (staggered) mesh it is within 1% of plate theory in every direction.
+
+The hinge weight is the discrete-shells weight (Grinspun et al. 2003; Wardetzky et al.
+2007) divided by 3. On regular meshes the published weight gives an effective stiffness
+of 3*D* for row-aligned bends, so dividing by 3 makes *D* the plate stiffness. Checked by
+the cylinder test, which fails on the undivided weight.
+
+### 3. What XPBD costs
+
+![Solver-cost figure: tip sag error vs iterations per step for several meshes](docs/solver_cost.png)
+
+The same strip and the same material, checked against the small-deflection static
+solution of the same discrete model (`include/xpbd/static.hpp`, a matrix-free conjugate
+gradient solve). A coarse mesh is within 1% at 10 iterations per step. A medium one needs
+about 100. A finer or graded mesh is still off at 1000 (5.8% at 16 across, 1.7% graded),
+and at low budgets it never comes to rest. At a fixed budget, a finer mesh makes the same fabric look floppier.
+
+### 4. Energy
+
+![Energy figure: energy lost over time and vs time step](docs/energy.png)
+
+With no physical damping, every joule lost is numerical dissipation. Early on it shrinks
+steadily with the time step (16× finer step, 10× less lost by 0.5 s). Over 10 s all
+converged runs lose about 0.6 J of roughly 1 J, once the motion breaks into fine
+flutter. The energy ledger also caught a convergence failure the animation hid: at 5
+substeps × 1 iteration, edges stretch over 100% and the "elastic energy" is solver error.
+
+## Tests
+
+25 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
+fail:
+
+| Test | Known-bad partner |
+|---|---|
+| Hooke's law: stretch = *m g α* at every Δt and iteration count | plain PBD |
+| Cylinder energy = plate theory, uniform and graded | the published 3× weight; naive bending on a graded mesh |
+| Energy is direction-independent on the staggered mesh | square grid at 45° |
+| Tracked hinge angle stays continuous through 180° | the raw `atan2` reading, which jumps |
+| Converged XPBD = static solution within 1%; staggered cantilever approaches beam theory | |
+| Bending gradient = finite differences | (mutation-checked: a flipped sign fails it) |
+
+Also: pins never move, ground contact never penetrates and doesn't bounce, mass is
+density × area at any resolution, the energy ledger matches hand-worked values. CI runs
+the suite with GCC and Clang on Linux and macOS, and under AddressSanitizer and
+UndefinedBehaviorSanitizer.
+
+## Build and run
 
 ```sh
 cmake -S . -B build -G Ninja
@@ -13,6 +89,48 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-## Third-party
+`scripts/reproduce.sh` rebuilds everything, reruns every experiment and regenerates the
+figures in `docs/` (about 25 minutes, most of it the solver-cost sweep).
 
-- [doctest](https://github.com/doctest/doctest) 2.4.11 (MIT), vendored in `third_party/doctest/`.
+Header-only library in `include/xpbd/`:
+
+| Header | Contents |
+|---|---|
+| `solver.hpp` | XPBD step, distance constraints, ground contact |
+| `bending.hpp` | dihedral bending constraint, gradient, continuous angle |
+| `cloth.hpp` | square and staggered grids, mass lumping, hinges, bending weights |
+| `energy.hpp` | energy ledger (kinetic, gravity, stretch, bending) |
+| `static.hpp` | small-deflection static solution, for checking XPBD |
+| `scenes.hpp` | cantilever, cylinder rolling, beam-theory reference |
+
+## Limits (as found)
+
+- **No self-collision and no friction.** The floor is frictionless.
+- **Bending calibration is for regular meshes.** Exact for row-aligned bends on square
+  grids, direction-independent on the staggered mesh. Irregular meshes are untested.
+  Poisson's ratio isn't a parameter: the mesh sets it.
+- **The staggered cantilever is 7.7% softer than beam theory at 32 across,** and the gap
+  is still closing with refinement. Part of it is the discrete clamp. The rest isn't
+  pinned down.
+- **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
+  settles 5.8% stiffer than the static solution after being far too soft at lower
+  budgets. Not yet explained.
+- **Stiff bending at 1 iteration per substep can go unstable** (hinges winding past a
+  full turn after a hard landing). The demos use 5.
+- **Velocity damping** is used in the demos and the static runs. At rest it can't change
+  where things settle, only how fast.
+
+## References
+
+- M. Macklin, M. Müller, N. Chentanez. *XPBD: Position-Based Simulation of Compliant
+  Constrained Dynamics.* MIG 2016.
+- M. Müller, B. Heidelberger, M. Hennix, J. Ratcliff. *Position Based Dynamics.* 2007.
+- R. Bridson, S. Marino, R. Fedkiw. *Simulation of Clothing with Folds and Wrinkles.* SCA 2003.
+- E. Grinspun, A. Hirani, M. Desbrun, P. Schröder. *Discrete Shells.* SCA 2003.
+- M. Wardetzky, M. Bergou, D. Harmon, D. Zorin, E. Grinspun. *Discrete Quadratic
+  Curvature Energies.* CAGD 2007.
+
+## License
+
+MIT. Uses [doctest](https://github.com/doctest/doctest) 2.4.11 (MIT), vendored in
+`third_party/doctest/`.
