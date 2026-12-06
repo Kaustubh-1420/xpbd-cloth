@@ -8,8 +8,9 @@ namespace xpbd {
 struct Energy {
     double kinetic = 0.0;  // J
     double gravity = 0.0;  // J, zero at the origin
-    double elastic = 0.0;  // J
-    double total() const { return kinetic + gravity + elastic; }
+    double elastic = 0.0;  // J, stretch
+    double bending = 0.0;  // J
+    double total() const { return kinetic + gravity + elastic + bending; }
 };
 
 // The energy ledger. Pinned particles (w = 0) have infinite mass and don't move, so they
@@ -30,6 +31,26 @@ inline Energy compute_energy(const Particles& p, std::span<const DistanceConstra
         const double C = length(p.x[c.i] - p.x[c.j]) - c.rest_length;
         e.elastic += C * C / (2.0 * c.compliance);
     }
+    return e;
+}
+
+// Bending energy (theta - rest)^2 / (2 alpha), summed over hinges.
+inline double bending_energy(const Particles& p, std::span<const BendingConstraint> hinges) {
+    double E = 0.0;
+    for (const auto& b : hinges) {
+        if (b.compliance <= 0.0) continue;
+        const Dihedral d = dihedral(p.x[b.x0], p.x[b.x1], p.x[b.xa], p.x[b.xb]);
+        if (!d.ok) continue;
+        const double C = d.theta - b.rest_angle;
+        E += C * C / (2.0 * b.compliance);
+    }
+    return E;
+}
+
+inline Energy compute_energy(const Particles& p, std::span<const DistanceConstraint> constraints,
+                             std::span<const BendingConstraint> hinges, const Vec3& gravity) {
+    Energy e = compute_energy(p, constraints, gravity);
+    e.bending = bending_energy(p, hinges);
     return e;
 }
 

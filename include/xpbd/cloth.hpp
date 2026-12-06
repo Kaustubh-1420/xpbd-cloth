@@ -97,8 +97,8 @@ inline double triangle_area(const Particles& p, const Triangle& t) {
 }
 
 // One bending constraint per interior edge (an edge shared by two triangles). Records the
-// rest angle and the discrete-shells hinge weight 3|e|^2 / (A_A + A_B). Compliance is set
-// separately by set_bending_naive or set_bending_normalised.
+// rest angle and the hinge weight |e|^2 / (A_A + A_B). Compliance is set separately by
+// set_bending_naive or set_bending_normalised.
 inline void build_hinges(Cloth& c) {
     struct HalfEdge {
         std::size_t from, to, opposite;
@@ -127,7 +127,7 @@ inline void build_hinges(Cloth& c) {
             c.bending.push_back({
                 .x0 = h.from, .x1 = h.to, .xa = h.opposite, .xb = o,
                 .rest_angle = dihedral(p.x[h.from], p.x[h.to], p.x[h.opposite], p.x[o]).theta,
-                .hinge_weight = 3.0 * e * e / (h.area + area),
+                .hinge_weight = e * e / (h.area + area),
             });
         }
     }
@@ -138,9 +138,13 @@ inline void set_bending_naive(Cloth& c, double compliance) {
     for (auto& b : c.bending) b.compliance = compliance;
 }
 
-// Normalised (discrete shells, Grinspun et al. 2003): hinge energy
-//     E = (D / 2) * hinge_weight * (theta - rest)^2,   hinge_weight = 3|e|^2 / (A_A + A_B)
-// with D the plate bending stiffness [N m] (D = E h^3 / 12(1 - nu^2) for a plate).
+// Normalised: hinge energy E = (D / 2) * hinge_weight * (theta - rest)^2, D in N m.
+//
+// The published discrete-shells weight is 3|e|^2 / (A_A + A_B) (Grinspun et al. 2003;
+// Wardetzky et al. 2007, eq. 7). On regular meshes it gives an effective stiffness of 3D
+// for bends along the mesh rows (measured: tests/test_bending.cpp, cylinder test), so the
+// weight here is divided by 3: D is then the plate bending stiffness for row-aligned bends.
+// Off-axis bends and twist depend on the triangulation (square grids are anisotropic).
 // XPBD energy is (1 / 2 alpha) C^2, so alpha = 1 / (D * hinge_weight).
 inline void set_bending_normalised(Cloth& c, double D) {
     for (auto& b : c.bending) b.compliance = 1.0 / (D * b.hinge_weight);

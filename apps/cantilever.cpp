@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
     // (edges along x) on the coarsest uniform mesh. Same move as tuning PBD in the Hooke test.
     const int q0 = 4;
     const double hz0 = kL / q0, hx0 = kW / (q0 / 2);
-    const double naive_compliance = 1.0 / (kD * 3.0 * hx0 * hx0 / (hx0 * hz0));
+    const double naive_compliance = 1.0 / (kD * hx0 * hx0 / (hx0 * hz0));
 
     const int resolutions[] = {4, 8, 16, 32};  // quads along the free length; width gets half
     const Budget budgets[] = {

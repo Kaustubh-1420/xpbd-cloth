@@ -16,7 +16,7 @@ struct BendingConstraint {
     std::size_t x0 = 0, x1 = 0;  // shared edge
     std::size_t xa = 0, xb = 0;  // opposite vertices
     double rest_angle = 0.0;
-    double hinge_weight = 0.0;   // 3 |e|^2 / (A_A + A_B) at rest (Grinspun et al. 2003)
+    double hinge_weight = 0.0;   // |e|^2 / (A_A + A_B) at rest; see set_bending_normalised
     double compliance = 0.0;     // 1 / (N m)
     double lambda = 0.0;
 };
