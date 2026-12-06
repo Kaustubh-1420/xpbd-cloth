@@ -59,6 +59,21 @@ inline double tip_sag(const Cloth& c) {
     return tip_mean(c, y);
 }
 
+// Roll a flat cloth (y = 0 plane) onto a cylinder of curvature `kappa`, bending along the
+// in-plane direction at `angle_deg` from the z axis, about the point (cx, cz). An isometry:
+// no edge changes length, so only bending energy is stored. A plate of stiffness D then
+// holds exactly (D / 2) kappa^2 per unit area.
+inline void roll_onto_cylinder(Cloth& c, double kappa, double angle_deg, double cx, double cz) {
+    const double phi = angle_deg * std::acos(-1.0) / 180.0;
+    const double ux = std::sin(phi), uz = std::cos(phi);  // bending direction
+    for (Vec3& x : c.particles.x) {
+        const double s = (x.x - cx) * ux + (x.z - cz) * uz;   // along the bend
+        const double t = -(x.x - cx) * uz + (x.z - cz) * ux;  // along the cylinder axis
+        const double a = std::sin(kappa * s) / kappa;
+        x = {a * ux - t * uz + cx, (1.0 - std::cos(kappa * s)) / kappa, a * uz + t * ux + cz};
+    }
+}
+
 // Euler-Bernoulli small-deflection tip sag of a uniformly loaded cantilever strip.
 inline double euler_bernoulli_tip(const CantileverSpec& s, double D, double g) {
     return s.areal_density * g * std::pow(s.length, 4) / (8.0 * D);
