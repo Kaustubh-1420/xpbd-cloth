@@ -111,7 +111,7 @@ stretch residual does not track the error here: stretch converges long before be
 
 ## Tests
 
-25 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
+27 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
 fail:
 
 | Test | Known-bad partner |
