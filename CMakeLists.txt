@@ -45,4 +45,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   add_executable(xpbd_solver_cost apps/solver_cost.cpp)
   target_link_libraries(xpbd_solver_cost PRIVATE xpbd::xpbd xpbd_warnings)
+
+  add_executable(xpbd_timing apps/timing.cpp)
+  target_link_libraries(xpbd_timing PRIVATE xpbd::xpbd xpbd_warnings)
 endif()
