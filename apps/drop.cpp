@@ -23,8 +23,8 @@ int main() {
     constexpr double fps = 60.0;
     constexpr double duration = 3.0;
     constexpr int substeps = 80;
-    // 5 iterations: at 1, stiff bending goes unstable after landing (hinges wind past a
-    // full turn); at 5 the cloth lands and lies flat.
+    // 5 iterations: at 1 or 2 (with 20 or 80 substeps) the landing blows up through
+    // unconverged stretch, whatever the bending stiffness (apps/stability.cpp).
     const StepParams s{.dt = 1.0 / fps / substeps, .iterations = 5,
                        .ground = Ground{.height = 0.0, .offset = 0.005}};
 

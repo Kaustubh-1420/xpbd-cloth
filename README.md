@@ -62,9 +62,56 @@ converged runs lose about 0.6 J of roughly 1 J, once the motion breaks into fine
 flutter. The energy ledger also caught a convergence failure the animation hid: at 5
 substeps × 1 iteration, edges stretch over 100% and the "elastic energy" is solver error.
 
+### 5. Speed
+
+One constraint projection (stretch or bending) costs about 38–40 ns, from 149 to 30,000
+vertices: cost grows linearly with constraints × iterations, with no cache cliff at these
+sizes. Apple M1, single thread, Release build, no SIMD (`apps/timing.cpp`).
+
+| Mesh (triangles across) | Vertices | 1 iteration | 5 iterations | 20 iterations |
+|---|---|---|---|---|
+| 10 | 149 | 0.03 ms | 0.15 ms | 0.58 ms |
+| 20 | 516 | 0.12 ms | 0.57 ms | 2.2 ms |
+| 40 | 1,950 | 0.47 ms | 2.2 ms | 8.5 ms |
+| 80 | 7,579 | 2.2 ms | 8.6 ms | 34 ms |
+| 160 | 30,039 | 7.9 ms | 35 ms | 136 ms |
+
+*Time per step.* Read it together with figure 3: the iterations a mesh needs grow with
+its resolution, so the real cost of a converged answer grows faster than the vertex count.
+
+### 6. Where it blows up
+
+A cloth tilted 30° and dropped 0.6 m onto a frictionless floor, 2 s, no damping. A stable
+run can only lose energy, so "blows up" means kinetic + gravitational energy rose above
+its start (constraint energy is left out: unconverged, it counts solver error as stored
+energy). Same result at every bending stiffness from 10⁻⁶ to 10⁻³ N·m:
+
+| Substeps per 1/60 s | 1 iteration | 2 iterations | 5 iterations | 10 iterations |
+|---|---|---|---|---|
+| 20 | blows up | blows up | stable | stable |
+| 80 | blows up | blows up | stable | stable |
+| 320 | stable | stable | stable | stable |
+
+The worst run gains 259 J of motion from a fall that releases 1.2 J. Bending stiffness
+plays no part: the trigger is unconverged stretch (20–87% edge strain) at the landing.
+Large hinge angles on their own are not a sign of trouble here: with no self-collision,
+a soft cloth folds through itself (`apps/stability.cpp`).
+
+### 7. Knowing when it has converged
+
+![Residual figure: true error vs constraint residual](docs/residual.png)
+
+The answer key in section 3 only exists for static scenes. For anything else, the
+constraint residual of the last step (`include/xpbd/residual.hpp`: what is left of
+C + α̃λ = 0, Macklin et al. 2016 eq. 10) is the available gauge. On the cantilever, where
+both are known, the bending residual tracks the true error: higher residual, higher
+error, with the three meshes lining up to within about 2×. Below about 3×10⁻⁴ rad every
+run was within 1%; that is a working figure from these runs, not a general rule. The
+stretch residual does not track the error here: stretch converges long before bending.
+
 ## Tests
 
-25 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
+27 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
 fail:
 
 | Test | Known-bad partner |
@@ -115,8 +162,8 @@ Header-only library in `include/xpbd/`:
 - **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
   settles 5.8% stiffer than the static solution after being far too soft at lower
   budgets. Not yet explained.
-- **Stiff bending at 1 iteration per substep can go unstable** (hinges winding past a
-  full turn after a hard landing). The demos use 5.
+- **Too few iterations at a coarse time step blow up** on a hard landing (section 6).
+  The demos use 5 iterations.
 - **Velocity damping** is used in the demos and the static runs. At rest it can't change
   where things settle, only how fast.
 
