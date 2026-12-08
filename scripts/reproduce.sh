@@ -15,6 +15,7 @@ python3 -m venv .venv
 ./build/xpbd_bending_figure
 ./build/xpbd_solver_cost
 ./build/xpbd_timing
+./build/xpbd_stability
 
 .venv/bin/python scripts/render.py out/hang --gif out/hang.gif --every 2 --fps 15
 .venv/bin/python scripts/plot_energy.py

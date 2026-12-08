@@ -79,6 +79,24 @@ sizes. Apple M1, single thread, Release build, no SIMD (`apps/timing.cpp`).
 *Time per step.* Read it together with figure 3: the iterations a mesh needs grow with
 its resolution, so the real cost of a converged answer grows faster than the vertex count.
 
+### 6. Where it blows up
+
+A cloth tilted 30° and dropped 0.6 m onto a frictionless floor, 2 s, no damping. A stable
+run can only lose energy, so "blows up" means kinetic + gravitational energy rose above
+its start (constraint energy is left out: unconverged, it counts solver error as stored
+energy). Same result at every bending stiffness from 10⁻⁶ to 10⁻³ N·m:
+
+| Substeps per 1/60 s | 1 iteration | 2 iterations | 5 iterations | 10 iterations |
+|---|---|---|---|---|
+| 20 | blows up | blows up | stable | stable |
+| 80 | blows up | blows up | stable | stable |
+| 320 | stable | stable | stable | stable |
+
+The worst run gains 259 J of motion from a fall that releases 1.2 J. Bending stiffness
+plays no part: the trigger is unconverged stretch (20–87% edge strain) at the landing.
+Large hinge angles on their own are not a sign of trouble here: with no self-collision,
+a soft cloth folds through itself (`apps/stability.cpp`).
+
 ## Tests
 
 25 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
@@ -132,8 +150,8 @@ Header-only library in `include/xpbd/`:
 - **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
   settles 5.8% stiffer than the static solution after being far too soft at lower
   budgets. Not yet explained.
-- **Stiff bending at 1 iteration per substep can go unstable** (hinges winding past a
-  full turn after a hard landing). The demos use 5.
+- **Too few iterations at a coarse time step blow up** on a hard landing (section 6).
+  The demos use 5 iterations.
 - **Velocity damping** is used in the demos and the static runs. At rest it can't change
   where things settle, only how fast.
 

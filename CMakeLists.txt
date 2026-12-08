@@ -48,4 +48,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   add_executable(xpbd_timing apps/timing.cpp)
   target_link_libraries(xpbd_timing PRIVATE xpbd::xpbd xpbd_warnings)
+
+  add_executable(xpbd_stability apps/stability.cpp)
+  target_link_libraries(xpbd_stability PRIVATE xpbd::xpbd xpbd_warnings)
 endif()
