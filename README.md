@@ -62,6 +62,23 @@ converged runs lose about 0.6 J of roughly 1 J, once the motion breaks into fine
 flutter. The energy ledger also caught a convergence failure the animation hid: at 5
 substeps × 1 iteration, edges stretch over 100% and the "elastic energy" is solver error.
 
+### 5. Speed
+
+One constraint projection (stretch or bending) costs about 38–40 ns, from 149 to 30,000
+vertices: cost grows linearly with constraints × iterations, with no cache cliff at these
+sizes. Apple M1, single thread, Release build, no SIMD (`apps/timing.cpp`).
+
+| Mesh (triangles across) | Vertices | 1 iteration | 5 iterations | 20 iterations |
+|---|---|---|---|---|
+| 10 | 149 | 0.03 ms | 0.15 ms | 0.58 ms |
+| 20 | 516 | 0.12 ms | 0.57 ms | 2.2 ms |
+| 40 | 1,950 | 0.47 ms | 2.2 ms | 8.5 ms |
+| 80 | 7,579 | 2.2 ms | 8.6 ms | 34 ms |
+| 160 | 30,039 | 7.9 ms | 35 ms | 136 ms |
+
+*Time per step.* Read it together with figure 3: the iterations a mesh needs grow with
+its resolution, so the real cost of a converged answer grows faster than the vertex count.
+
 ## Tests
 
 25 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
