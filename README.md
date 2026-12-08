@@ -97,6 +97,18 @@ plays no part: the trigger is unconverged stretch (20–87% edge strain) at the 
 Large hinge angles on their own are not a sign of trouble here: with no self-collision,
 a soft cloth folds through itself (`apps/stability.cpp`).
 
+### 7. Knowing when it has converged
+
+![Residual figure: true error vs constraint residual](docs/residual.png)
+
+The answer key in section 3 only exists for static scenes. For anything else, the
+constraint residual of the last step (`include/xpbd/residual.hpp`: what is left of
+C + α̃λ = 0, Macklin et al. 2016 eq. 10) is the available gauge. On the cantilever, where
+both are known, the bending residual tracks the true error: higher residual, higher
+error, with the three meshes lining up to within about 2×. Below about 3×10⁻⁴ rad every
+run was within 1%; that is a working figure from these runs, not a general rule. The
+stretch residual does not track the error here: stretch converges long before bending.
+
 ## Tests
 
 25 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to

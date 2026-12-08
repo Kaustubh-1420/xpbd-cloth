@@ -16,12 +16,14 @@ python3 -m venv .venv
 ./build/xpbd_solver_cost
 ./build/xpbd_timing
 ./build/xpbd_stability
+./build/xpbd_residual
 
 .venv/bin/python scripts/render.py out/hang --gif out/hang.gif --every 2 --fps 15
 .venv/bin/python scripts/plot_energy.py
 .venv/bin/python scripts/plot_bending.py
 .venv/bin/python scripts/plot_solver_cost.py
+.venv/bin/python scripts/plot_residual.py
 
 mkdir -p docs
-cp out/hang.gif out/energy.png out/bending.png out/solver_cost.png docs/
+cp out/hang.gif out/energy.png out/bending.png out/solver_cost.png out/residual.png docs/
 echo "done: figures in docs/"

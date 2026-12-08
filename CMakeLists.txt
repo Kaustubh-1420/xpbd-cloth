@@ -27,7 +27,7 @@ if(PROJECT_IS_TOP_LEVEL)
   add_executable(xpbd_tests tests/main.cpp tests/test_smoke.cpp tests/test_hooke.cpp
                             tests/test_cloth.cpp tests/test_ground.cpp tests/test_energy.cpp
                             tests/test_bending.cpp tests/test_calibration.cpp
-                            tests/test_static.cpp)
+                            tests/test_static.cpp tests/test_residual.cpp)
   target_link_libraries(xpbd_tests PRIVATE xpbd::xpbd doctest xpbd_warnings)
   add_test(NAME xpbd_tests COMMAND xpbd_tests)
 
@@ -51,4 +51,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   add_executable(xpbd_stability apps/stability.cpp)
   target_link_libraries(xpbd_stability PRIVATE xpbd::xpbd xpbd_warnings)
+
+  add_executable(xpbd_residual apps/residual.cpp)
+  target_link_libraries(xpbd_residual PRIVATE xpbd::xpbd xpbd_warnings)
 endif()
