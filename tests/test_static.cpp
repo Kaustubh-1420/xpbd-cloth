@@ -23,7 +23,7 @@ double static_tip(const CantileverSpec& spec) {
 }
 }  // namespace
 
-TEST_CASE("static: staggered cantilever approaches beam theory as the mesh is refined") {
+TEST_CASE("static: staggered cantilever's gap to beam theory shrinks as the mesh is refined") {
     const CantileverSpec base{.mesh = MeshKind::Staggered};
     const double eb = euler_bernoulli_tip(base, kD, kG);
     double previous_error = 1e9;
@@ -37,7 +37,23 @@ TEST_CASE("static: staggered cantilever approaches beam theory as the mesh is re
         CHECK(error < previous_error);   // and the gap closes with refinement
         previous_error = error;
     }
-    CHECK(previous_error < 0.10);  // measured 7.7% at 32 across, still closing
+    CHECK(previous_error < 0.10);  // 7.7% at 32 across, closing toward ~5% (plate effect), not 0
+}
+
+TEST_CASE("static: at a fixed edge size, the gap to beam theory shrinks as the strip widens") {
+    // A plate strip with free edges is softer than beam theory with D: by 1/(1 - nu^2) when
+    // narrow, approaching 1 when wide. Edge length fixed at 0.05/16 m, so the mesh error is
+    // the same at every width.
+    double previous_ratio = 1e9;
+    for (int n : {8, 16, 32, 64}) {
+        const CantileverSpec s{.mesh = MeshKind::Staggered, .resolution = n, .width = n * 0.05 / 16};
+        const double ratio = static_tip(s) / euler_bernoulli_tip(s, kD, kG);
+        CAPTURE(s.width);
+        CAPTURE(ratio);
+        CHECK(ratio > 1.0);
+        CHECK(ratio < previous_ratio);
+        previous_ratio = ratio;
+    }
 }
 
 TEST_CASE("static: converged XPBD agrees with the linear static solution") {

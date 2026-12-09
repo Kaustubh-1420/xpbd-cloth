@@ -112,7 +112,7 @@ stretch residual does not track the error here: stretch converges long before be
 
 ## Tests
 
-29 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
+30 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
 fail:
 
 | Test | Known-bad partner |
@@ -121,7 +121,7 @@ fail:
 | Cylinder energy = plate theory, uniform and graded | the published 3× weight; naive bending on a graded mesh |
 | Energy is direction-independent on the staggered mesh | square grid at 45° |
 | Tracked hinge angle stays continuous through 180° | the raw `atan2` reading, which jumps |
-| Converged XPBD = static solution within 1%; staggered cantilever approaches beam theory | (mutation-checked: bending without /Δt² or without the α̃λ term fails it) |
+| Converged XPBD = static solution within 1%; staggered cantilever's gap to beam theory shrinks with refinement and with width | (mutation-checked: bending without /Δt² or without the α̃λ term fails it) |
 | A hinge swung past 180° turns back at the energy bound, inside the solver | (mutation-checked: the raw `atan2` angle flips it over) |
 | Velocity damping = exact (1 − *c* Δt)ⁿ decay | (mutation-checked: 10× damping fails it) |
 | Bending gradient = finite differences | (mutation-checked: a flipped sign fails it) |
@@ -164,9 +164,12 @@ Header-only library in `include/xpbd/`:
 - **Bending calibration is for regular meshes.** Exact for row-aligned bends on square
   grids, direction-independent on the staggered mesh. Irregular meshes are untested.
   Poisson's ratio isn't a parameter: the mesh sets it.
-- **The staggered cantilever is 7.7% softer than beam theory at 32 across,** and the gap
-  is still closing with refinement. Part of it is the discrete clamp. The rest isn't
-  pinned down.
+- **The staggered cantilever is 7.7% softer than beam theory at 32 across.** About 2.6%
+  is mesh error (first order in edge length, likely the one-row clamp). About 5% is a
+  plate effect, not discretisation: with the mesh error removed, a strip half as wide as
+  it is long sags 1.050× beam theory, falling to 1.007× at four times as wide. Narrow
+  strips are softer, consistent with the mesh's effective Poisson ratio (1/(1−ν²)),
+  which the sweep pins down only as ν², not its sign.
 - **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
   settles 5.8% stiffer than the static solution after being far too soft at lower
   budgets. Not yet explained.
