@@ -1,5 +1,7 @@
 # xpbd-cloth
 
+[![ci](https://github.com/Kaustubh-1420/xpbd-cloth/actions/workflows/ci.yml/badge.svg)](https://github.com/Kaustubh-1420/xpbd-cloth/actions/workflows/ci.yml)
+
 A small C++20 cloth solver using XPBD (Macklin, Müller & Chentanez 2016), written from
 public papers, and checked against closed-form answers rather than by eye. You give it
 physical parameters (stiffness in N·m, compliance in m/N, density in kg/m²) and it gives
