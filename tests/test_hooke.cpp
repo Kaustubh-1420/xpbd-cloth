@@ -65,7 +65,7 @@ void check_hooke(Method method) {
             CAPTURE(dt);
             CAPTURE(iterations);
             const double stretch = hanging_stretch(method, dt, iterations, k_pbd);
-            CHECK(stretch == doctest::Approx(expected_stretch()).epsilon(1e-6));
+            CHECK(stretch == doctest::Approx(expected_stretch()).epsilon(1e-6).scale(0));
         }
     }
 }

@@ -52,7 +52,7 @@ TEST_CASE("calibration: normalised bending matches plate theory on a cylinder") 
         CAPTURE(q);
         // The two boundary rows have no hinges, so a strip of width h/2 at each end stores
         // nothing: the sum falls short by exactly 1/q.
-        CHECK(energy_ratio(c) == doctest::Approx(1.0 - 1.0 / q).epsilon(1e-3));
+        CHECK(energy_ratio(c) == doctest::Approx(1.0 - 1.0 / q).epsilon(1e-3).scale(0));
     }
 }
 
@@ -63,7 +63,7 @@ TEST_CASE("calibration: normalised bending is unchanged by grading the rows") {
         set_bending_normalised(uniform, kD);
         set_bending_normalised(graded, kD);
         CAPTURE(q);
-        CHECK(energy_ratio(graded) == doctest::Approx(energy_ratio(uniform)).epsilon(0.01));
+        CHECK(energy_ratio(graded) == doctest::Approx(energy_ratio(uniform)).epsilon(0.01).scale(0));
     }
 }
 
@@ -76,7 +76,7 @@ TEST_CASE("calibration: naive bending (known-bad) is wrong on a graded mesh") {
         set_bending_naive(uniform, naive_compliance);
         set_bending_naive(graded, naive_compliance);
         CAPTURE(q);
-        CHECK(energy_ratio(uniform) == doctest::Approx(1.0 - 1.0 / q).epsilon(1e-3));
+        CHECK(energy_ratio(uniform) == doctest::Approx(1.0 - 1.0 / q).epsilon(1e-3).scale(0));
         CHECK(energy_ratio(graded) > 1.15);  // more than 15% too stiff
     }
 }
@@ -120,13 +120,13 @@ TEST_CASE("direction: on a staggered (near-equilateral) mesh, bending is the sam
         CAPTURE(deg);
         const double r = direction_ratio(make_staggered_grid({.triangles_x = 128, .width = kSize,
                                                               .depth = kSize}), deg);
-        CHECK(r == doctest::Approx(1.0).epsilon(0.01));
+        CHECK(r == doctest::Approx(1.0).epsilon(0.01).scale(0));
     }
 }
 
 TEST_CASE("direction: a square grid (known-bad) is up to 3x stiffer bent across its diagonals") {
     const auto square = [] { return make_grid({.quads_x = 128, .quads_z = 128, .width = kSize,
                                                .depth = kSize}); };
-    CHECK(direction_ratio(square(), 0.0) == doctest::Approx(1.0).epsilon(0.015));
+    CHECK(direction_ratio(square(), 0.0) == doctest::Approx(1.0).epsilon(0.015).scale(0));
     CHECK(direction_ratio(square(), 45.0) > 2.5);
 }

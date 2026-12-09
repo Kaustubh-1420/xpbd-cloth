@@ -55,5 +55,5 @@ TEST_CASE("static: converged XPBD agrees with the linear static solution") {
         if (vmax < 1e-8) break;
     }
     // Within 1%: the remainder is geometric nonlinearity (sag is ~9% of the length here).
-    CHECK(tip_sag(c) == doctest::Approx(reference).epsilon(0.01));
+    CHECK(tip_sag(c) == doctest::Approx(reference).epsilon(0.01).scale(0));
 }
