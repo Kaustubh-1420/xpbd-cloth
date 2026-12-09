@@ -64,9 +64,10 @@ substeps × 1 iteration, edges stretch over 100% and the "elastic energy" is sol
 
 ### 5. Speed
 
-One constraint projection (stretch or bending) costs about 38–40 ns, from 149 to 30,000
-vertices: cost grows linearly with constraints × iterations, with no cache cliff at these
-sizes. Apple M1, single thread, Release build, no SIMD (`apps/timing.cpp`).
+One constraint projection (stretch or bending) costs about 38–40 ns at 5 or more
+iterations (41–49 ns at 1), from 149 to 30,000 vertices: cost grows linearly with
+constraints × iterations, with no cache cliff at these sizes. Apple M1, single thread,
+Release build, no SIMD (`apps/timing.cpp`).
 
 | Mesh (triangles across) | Vertices | 1 iteration | 5 iterations | 20 iterations |
 |---|---|---|---|---|
@@ -126,9 +127,10 @@ fail:
 | Bending gradient = finite differences | (mutation-checked: a flipped sign fails it) |
 
 Also: pins never move, ground contact never penetrates and doesn't bounce, mass is
-density × area at any resolution, the energy ledger matches hand-worked values. CI runs
-the suite with GCC and Clang on Linux and macOS, and under AddressSanitizer and
-UndefinedBehaviorSanitizer.
+density × area at any resolution, the energy ledger matches hand-worked values. The suite
+passes locally with Apple Clang, and under AddressSanitizer and UndefinedBehaviorSanitizer.
+A CI config (`.github/workflows/ci.yml`: GCC and Clang on Linux, Clang on macOS, and a
+sanitizer build) is included but has not run yet.
 
 ## Build and run
 
@@ -151,6 +153,10 @@ Header-only library in `include/xpbd/`:
 | `energy.hpp` | energy ledger (kinetic, gravity, stretch, bending) |
 | `static.hpp` | small-deflection static solution, for checking XPBD |
 | `scenes.hpp` | cantilever, cylinder rolling, beam-theory reference |
+| `residual.hpp` | constraint residual after a step (C + α̃λ), stretch and bending |
+| `io.hpp` | OBJ export |
+| `particles.hpp` | particle state (positions, velocities, inverse masses) |
+| `vec3.hpp` | 3-vector type and operations |
 
 ## Limits (as found)
 
