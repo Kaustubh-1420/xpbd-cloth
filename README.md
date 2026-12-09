@@ -111,7 +111,7 @@ stretch residual does not track the error here: stretch converges long before be
 
 ## Tests
 
-27 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
+29 test cases (`ctest`). Several come in pairs, where the known-bad version is checked to
 fail:
 
 | Test | Known-bad partner |
@@ -120,7 +120,9 @@ fail:
 | Cylinder energy = plate theory, uniform and graded | the published 3× weight; naive bending on a graded mesh |
 | Energy is direction-independent on the staggered mesh | square grid at 45° |
 | Tracked hinge angle stays continuous through 180° | the raw `atan2` reading, which jumps |
-| Converged XPBD = static solution within 1%; staggered cantilever approaches beam theory | |
+| Converged XPBD = static solution within 1%; staggered cantilever approaches beam theory | (mutation-checked: bending without /Δt² or without the α̃λ term fails it) |
+| A hinge swung past 180° turns back at the energy bound, inside the solver | (mutation-checked: the raw `atan2` angle flips it over) |
+| Velocity damping = exact (1 − *c* Δt)ⁿ decay | (mutation-checked: 10× damping fails it) |
 | Bending gradient = finite differences | (mutation-checked: a flipped sign fails it) |
 
 Also: pins never move, ground contact never penetrates and doesn't bounce, mass is
