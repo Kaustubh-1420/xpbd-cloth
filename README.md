@@ -30,7 +30,8 @@ test that must fail (`tests/test_hooke.cpp`).
   uniform and graded meshes alike. Naive bending (one stiffness per hinge) is right on a
   uniform mesh and up to 32% too stiff once the rows are graded.
 - **B.** A cantilevered strip under its own weight. Normalised bending sags 8–16% more
-  than Euler–Bernoulli at every grading, and the gap shrinks as the mesh is refined.
+  than Euler–Bernoulli at every grading. The gap shrinks as the mesh is refined, toward
+  about 5% for this strip's width: a plate effect, not discretisation (see Limits).
   Naive drifts to 2×. One XPBD run to rest
   sits on the curve (0.1% off).
 - **C.** The same bend in different directions. On a square grid (one diagonal per quad)
