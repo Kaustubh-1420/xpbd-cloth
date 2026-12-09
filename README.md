@@ -182,8 +182,10 @@ Header-only library in `include/xpbd/`:
 
 - **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
   settles 5.8% stiffer than the static solution after being far too soft at lower
-  budgets. It is under-convergence: at 3000 iterations it matches to 0.01%. It isn't
-  geometric nonlinearity (5.6% stiff at a tenth of the load). The error changes sign
+  budgets. It is under-convergence: at 3000 iterations it is within 0.4% (0.35% soft at
+  a tenth of the load; at full load that happens to cancel the ~0.4% stiffening from
+  geometric nonlinearity, so the figure shows 0.01%). It isn't geometric nonlinearity
+  (5.6% stiff at a tenth of the load). The error changes sign
   as iterations grow, so its sign doesn't say which way more iterations will move it.
 - **Too few iterations at a coarse time step blow up** on a hard landing (section 6).
   The demos use 5 iterations.

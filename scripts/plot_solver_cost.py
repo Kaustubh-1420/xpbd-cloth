@@ -48,9 +48,10 @@ ax.scatter([], [], s=40, facecolor="white", edgecolor=MUTED, lw=1.5,
            label="never came to rest (10 s cap)")
 ax.legend(frameon=False, fontsize=8, loc="upper right")
 fig.text(0.01, 0.01, "Cantilevered strip, staggered mesh, normalised bending. Reference: "
-         "small-deflection static solution of the same discrete model.\nThe ~0.5% floor of "
-         "converged runs is most likely geometric nonlinearity (XPBD is nonlinear, the reference linear).",
+         "small-deflection static solution of the same discrete model.\nThe ~0.4% floor of "
+         "converged runs is most likely geometric nonlinearity (XPBD is nonlinear, the reference linear).\n"
+         "16 across at 3000 sits below it by coincidence: 0.35% leftover under-convergence cancels it.",
          color=MUTED, fontsize=7)
-fig.tight_layout(rect=(0, 0.05, 1, 1))
+fig.tight_layout(rect=(0, 0.07, 1, 1))
 fig.savefig("out/solver_cost.png", dpi=130)
 print("wrote out/solver_cost.png")
