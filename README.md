@@ -131,8 +131,8 @@ fail:
 Also: pins never move, ground contact never penetrates and doesn't bounce, mass is
 density × area at any resolution, the energy ledger matches hand-worked values. The suite
 passes locally with Apple Clang, and under AddressSanitizer and UndefinedBehaviorSanitizer.
-A CI config (`.github/workflows/ci.yml`: GCC and Clang on Linux, Clang on macOS, and a
-sanitizer build) is included but has not run yet.
+CI (`.github/workflows/ci.yml`) runs it with GCC and Clang on Linux, Clang on macOS, and
+under both sanitizers.
 
 ## Build and run
 
