@@ -7,7 +7,7 @@ public papers, and checked against closed-form answers rather than by eye. You g
 physical parameters (stiffness in N·m, compliance in m/N, density in kg/m²) and it gives
 the same answer whatever the time step, iteration count or mesh, within stated limits.
 
-![A cloth pinned at two corners falls; one pin slides in and the cloth gathers into folds](docs/hang.gif)
+<img src="docs/hang.gif" width="360" alt="A cloth pinned at two corners falls; one pin slides in and the cloth gathers into folds">
 
 *1 m × 1 m cloth, near-equilateral mesh, stretch + bending, one pin sliding in. Light
 velocity damping (1.5/s) so it settles. There is no self-collision, so folds can pass

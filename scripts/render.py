@@ -90,7 +90,34 @@ def main() -> None:
         anim = FuncAnimation(fig, update, frames=indices)
         anim.save(args.gif, writer=PillowWriter(fps=args.fps))
         plt.close(fig)
+        crop_gif(args.gif)
         print(f"wrote {args.gif}")
+
+
+def crop_gif(path: Path, pad: int = 12) -> None:
+    """Crop every frame to the box the cloth covers over the whole animation."""
+    from PIL import Image, ImageSequence
+
+    with Image.open(path) as im:
+        frames = [f.convert("RGB") for f in ImageSequence.Iterator(im)]
+        duration = im.info.get("duration", 33)
+    box = None
+    for f in frames:
+        b = Image.eval(f.convert("L"), lambda v: 255 if v < 245 else 0).getbbox()
+        if b:
+            box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]),
+                                         max(box[2], b[2]), max(box[3], b[3]))
+    if box is None:
+        return
+    w, h = frames[0].size
+    box = (max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, w), min(box[3] + pad, h))
+    cropped = [f.crop(box) for f in frames]
+    # One shared 64-colour palette, no dithering: dithering re-noises every frame and
+    # roughly doubles the file.
+    palette = cropped[len(cropped) // 2].quantize(colors=64, method=Image.Quantize.MEDIANCUT)
+    frames_q = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in cropped]
+    frames_q[0].save(path, save_all=True, append_images=frames_q[1:], duration=duration,
+                     loop=0, optimize=True)
 
 
 if __name__ == "__main__":
