@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild, test, rerun every experiment and regenerate every figure in docs/.
-# Run from the repository root. The solver-cost experiment takes about 20 minutes, the
-# width sweep about 2.
+# Run from the repository root. About 50 minutes on an M1, most of it the solver-cost sweep.
 set -euo pipefail
 
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

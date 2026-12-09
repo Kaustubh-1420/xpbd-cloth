@@ -142,7 +142,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 `scripts/reproduce.sh` rebuilds everything, reruns every experiment and regenerates the
-figures in `docs/` (about 27 minutes, most of it the solver-cost sweep).
+figures in `docs/` (about 50 minutes on an M1, most of it the solver-cost sweep).
 
 Header-only library in `include/xpbd/`:
 
