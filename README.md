@@ -67,7 +67,7 @@ substeps × 1 iteration, edges stretch over 100% and the "elastic energy" is sol
 ### 5. Speed
 
 One constraint projection (stretch or bending) costs about 38–40 ns at 5 or more
-iterations (41–49 ns at 1), from 149 to 30,000 vertices: cost grows linearly with
+iterations (~39–50 ns at 1), from 149 to 30,000 vertices: cost grows linearly with
 constraints × iterations, with no cache cliff at these sizes. Apple M1, single thread,
 Release build, no SIMD (`apps/timing.cpp`).
 
