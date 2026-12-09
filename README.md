@@ -49,8 +49,9 @@ the cylinder test, which fails on the undivided weight.
 The same strip and the same material, checked against the small-deflection static
 solution of the same discrete model (`include/xpbd/static.hpp`, a matrix-free conjugate
 gradient solve). A coarse mesh is within 1% at 10 iterations per step. A medium one needs
-about 100. A finer or graded mesh is still off at 1000 (5.8% at 16 across, 1.7% graded),
-and at low budgets it never comes to rest. At a fixed budget, a finer mesh makes the same fabric look floppier.
+about 100. A finer or graded mesh is still off at 1000 (5.8% at 16 across, 1.7% graded);
+16 across needs 3000. At low budgets it never comes to rest. At a fixed low budget, a
+finer mesh makes the same fabric look floppier.
 
 ### 4. Energy
 
@@ -181,7 +182,9 @@ Header-only library in `include/xpbd/`:
 
 - **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
   settles 5.8% stiffer than the static solution after being far too soft at lower
-  budgets. Not yet explained.
+  budgets. It is under-convergence: at 3000 iterations it matches to 0.01%. It isn't
+  geometric nonlinearity (5.6% stiff at a tenth of the load). The error changes sign
+  as iterations grow, so its sign doesn't say which way more iterations will move it.
 - **Too few iterations at a coarse time step blow up** on a hard landing (section 6).
   The demos use 5 iterations.
 - **Velocity damping** is used in the demos and the static runs. At rest it can't change

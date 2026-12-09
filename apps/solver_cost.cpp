@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <vector>
 
 #include "xpbd/scenes.hpp"
 #include "xpbd/static.hpp"
@@ -35,9 +36,9 @@ int main() {
     csv << "resolution,grading,iterations,xpbd,reference,steps\n";
 
     const Case cases[] = {{4, 1.0}, {8, 1.0}, {16, 1.0}, {8, 1.5}};
-    const int iteration_counts[] = {3, 10, 30, 100, 300, 1000};
-
     for (const Case& k : cases) {
+        std::vector<int> iteration_counts{3, 10, 30, 100, 300, 1000};
+        if (k.resolution == 16) iteration_counts.push_back(3000);  // still 5.8% off at 1000
         const CantileverSpec spec{.mesh = MeshKind::Staggered, .resolution = k.resolution,
                                   .grading = k.grading};
         Cloth ref_cloth = make_cantilever(spec);
