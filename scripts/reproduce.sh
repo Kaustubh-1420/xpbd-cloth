@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild, test, rerun every experiment and regenerate every figure in docs/.
-# Run from the repository root. The solver-cost experiment takes about 20 minutes.
+# Run from the repository root. The solver-cost experiment takes about 20 minutes, the
+# width sweep about 2.
 set -euo pipefail
 
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -17,6 +18,7 @@ python3 -m venv .venv
 ./build/xpbd_timing
 ./build/xpbd_stability
 ./build/xpbd_residual
+./build/xpbd_width_sweep
 
 .venv/bin/python scripts/render.py out/hang --gif out/hang.gif --every 2 --fps 15
 .venv/bin/python scripts/plot_energy.py

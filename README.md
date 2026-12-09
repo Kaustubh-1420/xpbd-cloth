@@ -141,7 +141,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 `scripts/reproduce.sh` rebuilds everything, reruns every experiment and regenerates the
-figures in `docs/` (about 25 minutes, most of it the solver-cost sweep).
+figures in `docs/` (about 27 minutes, most of it the solver-cost sweep).
 
 Header-only library in `include/xpbd/`:
 
@@ -170,6 +170,15 @@ Header-only library in `include/xpbd/`:
   it is long sags 1.050× beam theory, falling to 1.007× at four times as wide. Narrow
   strips are softer, consistent with the mesh's effective Poisson ratio (1/(1−ν²)),
   which the sweep pins down only as ν², not its sign.
+
+  | Strip width ÷ length | 0.125 | 0.25 | 0.5 | 1 | 2 | 4 |
+  |---|---|---|---|---|---|---|
+  | Sag ÷ beam theory, mesh error removed | 1.097 | 1.076 | 1.050 | 1.029 | 1.014 | 1.007 |
+
+  Static solution, no solver budget involved. Each width is extrapolated to zero edge
+  length from its two finest meshes (the error halves with the edge length)
+  (`apps/width_sweep.cpp`). The cantilever in figure 2B and the tests is 0.5.
+
 - **Fine and graded meshes need many iterations.** One run (16 across, 1000 iterations)
   settles 5.8% stiffer than the static solution after being far too soft at lower
   budgets. Not yet explained.

@@ -55,4 +55,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   add_executable(xpbd_residual apps/residual.cpp)
   target_link_libraries(xpbd_residual PRIVATE xpbd::xpbd xpbd_warnings)
+
+  add_executable(xpbd_width_sweep apps/width_sweep.cpp)
+  target_link_libraries(xpbd_width_sweep PRIVATE xpbd::xpbd xpbd_warnings)
 endif()
